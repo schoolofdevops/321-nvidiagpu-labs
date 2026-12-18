@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# signals: print the six readings of every GPU on the simulated server.
+# It runs exactly this nvidia-smi command in the simulator Pod and changes nothing.
+exec kubectl -n mokka exec daemonset/nvml-mock -- nvidia-smi \
+  --query-gpu=index,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit --format=csv

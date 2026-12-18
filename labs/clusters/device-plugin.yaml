@@ -1,5 +1,6 @@
 # The real NVIDIA device plugin, pointed at the simulated driver that nvml-mock
-# installs under /var/lib/nvml-mock on the node. On a real GPU server the GPU
+# installs under /var/lib/nvml-mock on the node. It tolerates every taint, so it
+# keeps running on GPU nodes that are tainted against ordinary workloads. On a real GPU server the GPU
 # Operator deploys this plugin for you (Module 8).
 apiVersion: apps/v1
 kind: DaemonSet
@@ -17,6 +18,8 @@ spec:
     spec:
       nodeSelector:
         mokka.nvidia.com/type: sgpu
+      tolerations:
+        - operator: Exists
       containers:
         - name: nvidia-device-plugin
           image: nvcr.io/nvidia/k8s-device-plugin:v0.18.2

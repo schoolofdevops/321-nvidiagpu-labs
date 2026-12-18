@@ -1,0 +1,19 @@
+# kind cluster with GPU node pools: a control-plane node and three workers.
+#   gpu-lab-worker    no GPUs: ordinary workloads
+#   gpu-lab-worker2   SIMULATED inference pool: 2 x NVIDIA T4
+#   gpu-lab-worker3   SIMULATED training pool:  4 x NVIDIA A100
+# The labels below only tell the GPU simulator and the NVIDIA device plugin where to run.
+# Scheduling labels and taints are added by hand in the labs.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
+    labels:
+      nvml-mock/profile: t4
+      mokka.nvidia.com/type: sgpu
+  - role: worker
+    labels:
+      nvml-mock/profile: a100
+      mokka.nvidia.com/type: sgpu

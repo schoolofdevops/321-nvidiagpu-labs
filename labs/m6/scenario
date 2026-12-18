@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# scenario: put the simulated GPU server into a known state for troubleshooting practice.
+#
+#   scenario list            the scenarios and what each one sets
+#   scenario apply <name>    clear any earlier scenario, then apply this one
+#   scenario reset           return the server to its healthy state
+#
+# It works by running the simulator's own control tool (nvml-mock-ctl) inside the
+# nvml-mock Pod in the mokka namespace. It changes only what the simulated GPUs
+# report. It does not touch your cluster, your files or any real hardware.
+#
+# Every number below (96 %, 74 C, 405 MHz ...) is chosen here, by hand. Nothing is
+# measured and the numbers do not depend on each other as they would on a real GPU.
+# Each apply first clears the earlier state and pins the GPU that is not part of
+# the scenario at 0 % utilisation.
+set -uo pipefail
+
+ctl() {
+  kubectl -n mokka exec daemonset/nvml-mock -- nvml-mock-ctl "$@" >/dev/null 2>&1 || {
+    echo "scenario: could not reach the GPU server; is the nvml-mock Pod running?" >&2
+    exit 1
+  }
+}
+
+MIB=1048576
+
+usage() { echo "usage: scenario list | apply <name> | reset" >&2; exit 2; }
+
+list() {
+  cat <<'TEXT'
+busy          GPU 1 works hard and is healthy: high utilisation, memory in use, normal temperature
+loaded-idle   GPU 1 holds a model in memory and does no work
+hot           GPU 1 is busy, too hot, and slowed down to protect itself
+full          GPU 1 has almost no free memory
+ecc           GPU 0 reports an uncorrectable memory error (Xid 48)
+lost          GPU 0 no longer answers (Xid 79)
+TEXT
+}
+
+apply() {
+  case "$1" in
+    busy|loaded-idle|hot|full|ecc|lost) ;;
+    *) echo "scenario: unknown scenario '$1'. Run: scenario list" >&2; exit 2 ;;
+  esac
+  ctl reset
+  case "$1" in
+    ecc)  ctl util --gpu 0 0; ctl util --gpu 1 0 ;;   # both GPUs idle; the fault is only in the error counters
+    lost) ctl util --gpu 1 0 ;;                        # the other GPU is idle and empty
+    *)        ctl util --gpu 0 0 ;;
+  esac
+  case "$1" in
+    busy)
+      ctl util --gpu 1 96
+      ctl set --gpu 1 "memory.used_bytes=$((14336 * MIB))"
+      ctl power --gpu 1 68
+      ctl temp --gpu 1 74
+      ;;
+    loaded-idle)
+      ctl util --gpu 1 0
+      ctl set --gpu 1 "memory.used_bytes=$((14336 * MIB))"
+      ;;
+    hot)
+      ctl util --gpu 1 97
+      ctl set --gpu 1 "memory.used_bytes=$((14336 * MIB))"
+      ctl power --gpu 1 69
+      ctl temp --gpu 1 93
+      ctl throttle --gpu 1 sw_thermal_slowdown
+      ctl clocks --gpu 1 405
+      ;;
+    full)
+      ctl util --gpu 1 35
+      ctl set --gpu 1 "memory.used_bytes=$((16000 * MIB))"
+      ;;
+    ecc)
+      ctl fail --gpu 0 --mode ecc_uncorrectable --xid 48
+      ;;
+    lost)
+      ctl fail --gpu 0 --mode fallen_off_bus --xid 79
+      ;;
+  esac
+  sleep "${SCENARIO_SETTLE:-2}"   # the simulator reads its settings about once a second
+  echo "Scenario $1 is active on the simulated server."
+}
+
+case "${1:-}" in
+  list) list ;;
+  apply) [ -n "${2:-}" ] || usage; apply "$2" ;;
+  reset) ctl reset; sleep "${SCENARIO_SETTLE:-2}"; echo "The simulated server is healthy again." ;;
+  *) usage ;;
+esac

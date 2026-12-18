@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "id": "m6-runbook-cases",
+      "describe": "runbook/single-gpu.md has four cases",
+      "run": "grep -c '^## ' labs/gpu-platform/runbook/single-gpu.md",
+      "assert": {
+        "matches": "^4$"
+      },
+      "hint": "Part G. Create runbook/single-gpu.md with the four sections shown on the page."
+    },
+    {
+      "id": "m6-runbook-fields",
+      "describe": "Every case has a signal, a cause and an action",
+      "run": "grep -cE '^- (Signal|Cause|Action): .+' labs/gpu-platform/runbook/single-gpu.md",
+      "assert": {
+        "matches": "^12$"
+      },
+      "hint": "Part G. Each of the four sections needs text after '- Signal:', '- Cause:' and '- Action:'. Compare with ../m6/solutions/single-gpu.md."
+    },
+    {
+      "id": "m6-runbook-xid",
+      "describe": "The lost-GPU case names Xid 79",
+      "run": "grep -c 'Xid 79' labs/gpu-platform/runbook/single-gpu.md",
+      "assert": {
+        "matches": "^[1-9]"
+      },
+      "hint": "Part F and G. The entry for a GPU that disappears should name the Xid a real server logs."
+    },
+    {
+      "id": "m6-server-healthy",
+      "describe": "The simulated server is back in its healthy state",
+      "run": "kubectl --context kind-gpu-lab -n mokka exec daemonset/nvml-mock -- nvml-mock-ctl status",
+      "assert": {
+        "contains": "no active overrides"
+      },
+      "needs": "live",
+      "hint": "Part G. Run ../m6/scenario reset."
+    }
+  ]
+}
