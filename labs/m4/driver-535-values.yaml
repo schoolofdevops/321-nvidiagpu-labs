@@ -1,0 +1,8 @@
+# Values for the nvml-mock chart, version 0.9.0.
+# A SIMULATED GPU server with two NVIDIA T4 GPUs and NVIDIA driver 535.129.03.
+gpu:
+  profile: t4
+  count: 2
+driverVersion: "535.129.03"
+nodeSelector:
+  gpu-sim: "true"

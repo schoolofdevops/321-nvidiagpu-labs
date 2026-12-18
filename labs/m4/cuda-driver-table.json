@@ -1,0 +1,24 @@
+{
+  "_source": "NVIDIA CUDA Toolkit release notes, tables 'CUDA Toolkit and Corresponding Driver Versions' (Linux x86_64 column) and 'Driver Range for Minor Version Compatibility', read 2026-12-18 at https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html. A version such as 12.4.1 is CUDA 12.4 Update 1. The table read that day had no row for 13.0, so 13.x uses the family minimum only.",
+  "minimum_driver": {
+    "11.8.0": "520.61.05",
+    "12.0.0": "525.60.13",
+    "12.0.1": "525.85.12",
+    "12.2.0": "535.54.03",
+    "12.2.1": "535.86.09",
+    "12.2.2": "535.104.05",
+    "12.4.0": "550.54.14",
+    "12.4.1": "550.54.15",
+    "12.6.0": "560.28.03",
+    "12.6.1": "560.35.03",
+    "12.6.2": "560.35.03",
+    "12.6.3": "560.35.05",
+    "12.8.0": "570.26",
+    "12.8.1": "570.124.06"
+  },
+  "family_minimum_driver": {
+    "11": "450.80.02",
+    "12": "525",
+    "13": "580"
+  }
+}

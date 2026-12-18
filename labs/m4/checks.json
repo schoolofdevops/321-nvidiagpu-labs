@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "id": "m4-driver-upgraded",
+      "describe": "The simulated server runs driver 580.65.06",
+      "run": "kubectl --context kind-gpu-lab -n mokka exec daemonset/nvml-mock -- nvidia-smi --query-gpu=driver_version --format=csv,noheader | sort -u",
+      "assert": {
+        "matches": "^580\\.65\\.06$"
+      },
+      "needs": "live",
+      "hint": "Part E. Apply ../m4/driver-580-values.yaml with helm and wait for the rollout."
+    },
+    {
+      "id": "m4-plan-driver",
+      "describe": "The image plan names the upgraded driver and three images",
+      "run": "jq -r '[.host_driver, (.images|length|tostring)] | join(\" \")' labs/gpu-platform/software/image-plan.json",
+      "assert": {
+        "matches": "^580\\.65\\.06 3$"
+      },
+      "hint": "Part E. Set \"host_driver\": \"580.65.06\" in software/image-plan.json."
+    },
+    {
+      "id": "m4-plan-all-yes",
+      "describe": "The compatibility check says yes for all three images",
+      "run": "labs/m4/compat-check plan labs/gpu-platform/software/image-plan.json | grep -cE '^1[1-3]\\.[0-9]+\\.[0-9]+ +yes'",
+      "assert": {
+        "matches": "^3$"
+      },
+      "hint": "Part D and E. Compare software/image-plan.json with ../m4/solutions/image-plan.json."
+    },
+    {
+      "id": "m4-pod-file",
+      "describe": "software/cuda-app.yaml requests one GPU for the CUDA 12.4.1 image",
+      "run": "grep -cE 'nvidia/cuda:12.4.1-base-ubuntu22.04|nvidia.com/gpu: 1' labs/gpu-platform/software/cuda-app.yaml",
+      "assert": {
+        "matches": "^2$"
+      },
+      "hint": "Part C. Compare software/cuda-app.yaml with ../m4/solutions/cuda-app.yaml."
+    }
+  ]
+}
