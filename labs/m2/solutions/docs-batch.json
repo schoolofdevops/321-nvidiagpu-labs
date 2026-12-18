@@ -1,0 +1,8 @@
+{
+  "team": "docs-batch",
+  "model": "qwen2.5-72b",
+  "precision": "4bit",
+  "context_tokens": 4096,
+  "concurrent_requests": 4,
+  "runtime_overhead_gb": 2
+}

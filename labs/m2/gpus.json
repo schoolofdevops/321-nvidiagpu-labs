@@ -1,0 +1,6 @@
+{
+  "_source": "GPU memory as listed on the Google Cloud GPU machine types pages, read on 2026-12-18. The memory a driver reports as usable is a little lower.",
+  "L4":   { "name": "NVIDIA L4",        "memory_gb": 24, "memory_type": "GDDR6", "example_machine": "g2-standard-4" },
+  "A100": { "name": "NVIDIA A100 40GB", "memory_gb": 40, "memory_type": "HBM2",  "example_machine": "a2-highgpu-1g" },
+  "H100": { "name": "NVIDIA H100 80GB", "memory_gb": 80, "memory_type": "HBM3",  "example_machine": "a3-highgpu-1g" }
+}

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# gpu-fit: run the sizing calculator (gpu_fit.py in this folder).
+# Uses python3 from your machine when it is there. If not, it runs the same
+# script in a python container with Docker. It changes nothing on your machine
+# except the report file you name with `report --out`.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -z "${GPU_FIT_USE_DOCKER:-}" ] && command -v python3 >/dev/null 2>&1; then
+  exec python3 "$here/gpu_fit.py" "$@"
+fi
+labs="$(cd "$here/.." && pwd)"
+rel="${PWD#"$labs"}"
+if [ "$rel" = "$PWD" ]; then
+  echo "gpu-fit: without python3, run this from inside the labs folder ($labs)" >&2
+  exit 1
+fi
+exec docker run --rm -v "$labs":/labs -w "/labs$rel" python:3.12-slim python /labs/m2/gpu_fit.py "$@"

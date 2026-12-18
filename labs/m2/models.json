@@ -1,0 +1,30 @@
+{
+  "_source": "Read from each model's Hugging Face page on 2026-12-18: parameters from the safetensors metadata, the rest from config.json.",
+  "phi-3-mini-4k": {
+    "name": "microsoft/Phi-3-mini-4k-instruct",
+    "parameters": 3821079552,
+    "layers": 32,
+    "hidden_size": 3072,
+    "attention_heads": 32,
+    "kv_heads": 32,
+    "max_context_tokens": 4096
+  },
+  "mistral-7b": {
+    "name": "mistralai/Mistral-7B-Instruct-v0.3",
+    "parameters": 7248023552,
+    "layers": 32,
+    "hidden_size": 4096,
+    "attention_heads": 32,
+    "kv_heads": 8,
+    "max_context_tokens": 32768
+  },
+  "qwen2.5-72b": {
+    "name": "Qwen/Qwen2.5-72B-Instruct",
+    "parameters": 72706203648,
+    "layers": 80,
+    "hidden_size": 8192,
+    "attention_heads": 64,
+    "kv_heads": 8,
+    "max_context_tokens": 32768
+  }
+}

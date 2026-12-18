@@ -1,0 +1,8 @@
+{
+  "team": "research",
+  "model": "mistral-7b",
+  "precision": "fp16",
+  "context_tokens": 4096,
+  "concurrent_requests": 1,
+  "runtime_overhead_gb": 2
+}

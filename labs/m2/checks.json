@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "id": "m2-report-exists",
+      "describe": "sizing/fit-report.md exists and has one row per team",
+      "run": "grep -cE '^\\| (research|assist|docs-batch) \\|' labs/gpu-platform/sizing/fit-report.md",
+      "assert": { "matches": "^3$" },
+      "hint": "Part E. Run `../m2/gpu-fit report sizing --out sizing/fit-report.md` from labs/gpu-platform. The three request files must be in sizing/."
+    },
+    {
+      "id": "m2-research-fits-l4",
+      "describe": "The research request (one user) fits every GPU",
+      "run": "grep '^| research |' labs/gpu-platform/sizing/fit-report.md",
+      "assert": { "matches": "\\| 1 \\| 16\\.00 \\| fits \\| fits \\| fits \\|" },
+      "hint": "Part B. Compare sizing/research.json with ../m2/solutions/research.json."
+    },
+    {
+      "id": "m2-assist-peak",
+      "describe": "The assist request is sized for 32 concurrent requests and does not fit the L4",
+      "run": "grep '^| assist |' labs/gpu-platform/sizing/fit-report.md",
+      "assert": { "matches": "\\| 32 \\| 31\\.50 \\| no \\| fits \\| fits \\|" },
+      "hint": "Part C. Set \"concurrent_requests\": 32 in sizing/assist.json, then write the report again."
+    },
+    {
+      "id": "m2-docs-batch-4bit",
+      "describe": "The docs-batch request is at 4bit and fits the H100 only",
+      "run": "grep '^| docs-batch |' labs/gpu-platform/sizing/fit-report.md",
+      "assert": { "matches": "\\| 4bit \\| 4096 \\| 4 \\| 40\\.86 \\| no \\| no \\| fits \\|" },
+      "hint": "Part D. Set \"precision\": \"4bit\" in sizing/docs-batch.json, then write the report again."
+    }
+  ]
+}
