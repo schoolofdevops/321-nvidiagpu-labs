@@ -1,0 +1,44 @@
+{
+  "checks": [
+    {
+      "id": "m1-opt-cluster",
+      "describe": "The gpu-lab cluster exists and both nodes are Ready",
+      "run": "kubectl --context kind-gpu-lab get nodes --no-headers | grep -c ' Ready '",
+      "assert": { "matches": "^2$" },
+      "needs": "live",
+      "hint": "Part A. Run `kind get clusters`; if gpu-lab is missing, create it again from kind-gpu.yaml."
+    },
+    {
+      "id": "m1-opt-simulator",
+      "describe": "The GPU simulator reports two T4 GPUs",
+      "run": "kubectl --context kind-gpu-lab -n mokka exec daemonset/nvml-mock -- nvidia-smi -L | grep -c 'NVIDIA T4'",
+      "assert": { "matches": "^2$" },
+      "needs": "live",
+      "hint": "Part B. Check `kubectl -n mokka get pods`; the nvml-mock Pod must be 2/2 Running. The first image download can take several minutes."
+    },
+    {
+      "id": "m1-opt-allocatable",
+      "describe": "The worker node advertises 2 nvidia.com/gpu",
+      "run": "kubectl --context kind-gpu-lab get node gpu-lab-worker -o jsonpath='{.status.allocatable.nvidia\\.com/gpu}'",
+      "assert": { "matches": "^2$" },
+      "needs": "live",
+      "hint": "Part C. Check `kubectl -n kube-system logs daemonset/nvidia-device-plugin`. `too many open files` means the inotify limit of the Docker VM is too low; see the Environment page."
+    },
+    {
+      "id": "m1-opt-batch-running",
+      "describe": "docs-batch-embed is Running after the notebook Pod was deleted",
+      "run": "kubectl --context kind-gpu-lab get pod docs-batch-embed -o jsonpath='{.status.phase}'",
+      "assert": { "matches": "^Running$" },
+      "needs": "live",
+      "hint": "Part D. The Pod stays Pending while research-notebook holds a GPU. Delete research-notebook and wait."
+    },
+    {
+      "id": "m1-opt-batch-two-gpus",
+      "describe": "docs-batch-embed sees exactly two GPUs",
+      "run": "kubectl --context kind-gpu-lab exec docs-batch-embed -- nvidia-smi -L | grep -c '^GPU '",
+      "assert": { "matches": "^2$" },
+      "needs": "live",
+      "hint": "Part D. Check that docs-batch-embed.yaml requests `nvidia.com/gpu: 2` under resources.limits."
+    }
+  ]
+}

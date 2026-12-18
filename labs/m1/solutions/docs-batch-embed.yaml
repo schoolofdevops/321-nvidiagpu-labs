@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: docs-batch-embed
+spec:
+  restartPolicy: Never
+  containers:
+    - name: embed
+      image: ubuntu:24.04
+      command: ["sleep", "3600"]
+      resources:
+        limits:
+          nvidia.com/gpu: 2

@@ -1,0 +1,7 @@
+# Values for the nvml-mock chart (NVIDIA k8s-test-infra), version 0.9.0.
+# It gives the worker node two SIMULATED NVIDIA T4 GPUs (16 GB each).
+gpu:
+  profile: t4
+  count: 2
+nodeSelector:
+  gpu-sim: "true"

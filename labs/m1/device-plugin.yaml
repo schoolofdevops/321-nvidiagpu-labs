@@ -1,0 +1,41 @@
+# The real NVIDIA device plugin, pointed at the simulated driver that nvml-mock
+# installs under /var/lib/nvml-mock on the node. On a real GPU server the GPU
+# Operator deploys this plugin for you (Module 8).
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: nvidia-device-plugin
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      name: nvidia-device-plugin
+  template:
+    metadata:
+      labels:
+        name: nvidia-device-plugin
+    spec:
+      nodeSelector:
+        mokka.nvidia.com/type: sgpu
+      containers:
+        - name: nvidia-device-plugin
+          image: nvcr.io/nvidia/k8s-device-plugin:v0.18.2
+          args:
+            - "--nvidia-driver-root=/var/lib/nvml-mock/driver"
+            - "--driver-root-ctr-path=/var/lib/nvml-mock/driver"
+            - "--device-discovery-strategy=nvml"
+            - "--pass-device-specs=true"
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: nvml-mock
+              mountPath: /var/lib/nvml-mock
+            - name: device-plugins
+              mountPath: /var/lib/kubelet/device-plugins
+      volumes:
+        - name: nvml-mock
+          hostPath:
+            path: /var/lib/nvml-mock
+        - name: device-plugins
+          hostPath:
+            path: /var/lib/kubelet/device-plugins

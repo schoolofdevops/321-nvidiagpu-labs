@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: research-notebook
+spec:
+  restartPolicy: Never
+  containers:
+    - name: notebook
+      image: ubuntu:24.04
+      command: ["sleep", "3600"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1
