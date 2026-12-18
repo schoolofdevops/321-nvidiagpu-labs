@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: research-notebook
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: research-notebook
+  template:
+    metadata:
+      labels:
+        app: research-notebook
+    spec:
+      terminationGracePeriodSeconds: 2
+      nodeSelector:
+        nvidia.com/gpu.family: turing
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: notebook
+          image: ubuntu:24.04
+          command: ["sleep", "infinity"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1

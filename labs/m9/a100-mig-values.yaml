@@ -1,0 +1,12 @@
+# Values for the nvml-mock chart, version 0.9.0: the A100 pool with MIG switched on.
+# Each SIMULATED A100 40GB is split into two GPU instances of profile 3g.20gb.
+gpu:
+  profile: a100
+  count: 4
+  mig:
+    enabled: true
+    gpuInstances:
+      - profile: "3g.20gb"
+        count: 2
+nodeSelector:
+  nvml-mock/profile: a100

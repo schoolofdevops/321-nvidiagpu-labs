@@ -1,0 +1,43 @@
+{
+  "checks": [
+    {
+      "id": "m9-t4-shared",
+      "describe": "The T4 node offers 8 GPUs with time-slicing",
+      "run": "kubectl --context kind-gpu-lab get node gpu-lab-worker2 -o jsonpath='{.status.allocatable.nvidia\\.com/gpu} {.metadata.labels.nvidia\\.com/gpu\\.sharing-strategy}'",
+      "assert": {
+        "matches": "^8 time-slicing$"
+      },
+      "needs": "live",
+      "hint": "Part B. Apply sharing/time-slicing-config.yaml, patch the ClusterPolicy, and label gpu-lab-worker2 with nvidia.com/device-plugin.config=t4-shared."
+    },
+    {
+      "id": "m9-a100-whole",
+      "describe": "The A100 node still offers 4 whole GPUs",
+      "run": "kubectl --context kind-gpu-lab get node gpu-lab-worker3 -o jsonpath='{.status.allocatable.nvidia\\.com/gpu} {.metadata.labels.nvidia\\.com/gpu\\.replicas}'",
+      "assert": {
+        "matches": "^4 1$"
+      },
+      "needs": "live",
+      "hint": "Only gpu-lab-worker2 should carry the nvidia.com/device-plugin.config label."
+    },
+    {
+      "id": "m9-three-notebooks",
+      "describe": "Three notebook Pods run on two T4 GPUs",
+      "run": "kubectl --context kind-gpu-lab get deployment research-notebook -o jsonpath='{.status.readyReplicas}'",
+      "assert": {
+        "matches": "^3$"
+      },
+      "needs": "live",
+      "hint": "Part C. After time-slicing is on, the Pending notebook starts by itself."
+    },
+    {
+      "id": "m9-choices",
+      "describe": "sharing/choices.md records a method for each of the three teams",
+      "run": "grep -cE '^- (research|assist|docs-batch) .+: .+' labs/gpu-platform/sharing/choices.md",
+      "assert": {
+        "matches": "^3$"
+      },
+      "hint": "Part D. Write a method and a reason after each colon in sharing/choices.md."
+    }
+  ]
+}
