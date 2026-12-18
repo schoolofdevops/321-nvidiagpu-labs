@@ -1,0 +1,12 @@
+# kind cluster for the GPU labs: one control-plane node and one worker.
+# The worker carries two labels:
+#   gpu-sim=true                 -> the GPU simulator (nvml-mock) runs only here
+#   mokka.nvidia.com/type=sgpu   -> the NVIDIA device plugin runs only here
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+    labels:
+      gpu-sim: "true"
+      mokka.nvidia.com/type: sgpu

@@ -1,0 +1,7 @@
+# Values for the nvml-mock chart, version 0.9.0.
+# Turns the worker node into a SIMULATED training-class GPU server:
+# eight NVIDIA H100 80GB GPUs joined by NVLink (the count comes from the profile).
+gpu:
+  profile: h100
+nodeSelector:
+  gpu-sim: "true"

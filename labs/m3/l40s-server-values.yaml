@@ -1,0 +1,8 @@
+# Values for the nvml-mock chart, version 0.9.0.
+# Turns the worker node into a SIMULATED inference-class GPU server:
+# four NVIDIA L40S 48GB GPUs on PCIe, with no NVLink.
+gpu:
+  profile: l40s
+  count: 4
+nodeSelector:
+  gpu-sim: "true"

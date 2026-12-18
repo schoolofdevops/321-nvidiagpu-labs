@@ -1,0 +1,10 @@
+{
+  "gpu_model": "NVIDIA H100 80GB HBM3",
+  "gpu_count": 8,
+  "memory_per_gpu_mib": 81920,
+  "numa_nodes": 2,
+  "gpus_per_numa_node": 4,
+  "gpu_to_gpu_link": "NVLink",
+  "max_power_per_gpu_w": 700,
+  "max_gpu_power_total_w": 5600
+}

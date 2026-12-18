@@ -1,0 +1,33 @@
+{
+  "checks": [
+    {
+      "id": "m3-server-live",
+      "describe": "The simulated server reports eight H100 GPUs",
+      "run": "kubectl --context kind-gpu-lab -n mokka exec daemonset/nvml-mock -- nvidia-smi -L | grep -c 'H100'",
+      "assert": {
+        "matches": "^8$"
+      },
+      "needs": "live",
+      "hint": "Part A. Install the server with ../m3/h100-server-values.yaml and wait for the rollout. After the optional section the server is the L40S one; install the H100 values again to re-run this check."
+    },
+    {
+      "id": "m3-review-matches",
+      "describe": "hardware/h100-server.json matches the server in all 8 fields",
+      "run": "labs/m3/check-review labs/gpu-platform/hardware/h100-server.json | tail -1",
+      "assert": {
+        "matches": "^8 of 8 fields match$"
+      },
+      "needs": "live",
+      "hint": "Part E. Run ../m3/check-review hardware/h100-server.json and correct each line that says differs."
+    },
+    {
+      "id": "m3-review-link",
+      "describe": "The review records NVLink between GPUs and two NUMA nodes",
+      "run": "jq -r '[.gpu_to_gpu_link, (.numa_nodes|tostring)] | join(\" \")' labs/gpu-platform/hardware/h100-server.json",
+      "assert": {
+        "matches": "^NVLink 2$"
+      },
+      "hint": "Part C. Read the topology table: cells that start with NV, and the NUMA Affinity column."
+    }
+  ]
+}

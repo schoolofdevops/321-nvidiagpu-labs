@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# check-review: compare a server review file with what the GPU server reports.
+#
+#   check-review hardware/h100-server.json          your value and match/differs, per field
+#   check-review hardware/h100-server.json --show   also print the server's value
+#
+# It runs two read-only nvidia-smi commands on the simulated GPU server (the
+# nvml-mock Pod in the mokka namespace) and works out each figure from their
+# output. It changes nothing. Exit 0 when every field matches, 1 when one
+# differs, 2 when it cannot run.
+#
+# How each figure is worked out:
+#   gpu_model, memory_per_gpu_mib, max_power_per_gpu_w   --query-gpu; "mixed" if the GPUs differ
+#   gpu_count                                             number of GPUs in --query-gpu
+#   numa_nodes, gpus_per_numa_node                        the "NUMA Affinity" column of `topo -m`
+#   gpu_to_gpu_link                                       NVLink if every GPU pair shows NV#,
+#                                                         PCIe if none does, mixed otherwise
+set -uo pipefail
+file="${1:-}"; show="${2:-}"
+[ -n "$file" ] || { echo "usage: check-review <review.json> [--show]" >&2; exit 2; }
+[ -f "$file" ] || { echo "check-review: file not found: $file" >&2; exit 2; }
+jq -e . "$file" >/dev/null 2>&1 || { echo "check-review: $file is not valid JSON. Check for a missing comma or quote." >&2; exit 2; }
+
+smi() { kubectl -n mokka exec daemonset/nvml-mock -- nvidia-smi "$@" 2>/dev/null; }
+query="$(smi --query-gpu=index,name,memory.total,power.limit --format=csv,noheader,nounits)" || true
+topo="$(smi topo -m | sed $'s/\x1b\\[[0-9;]*[A-Za-z]//g')" || true
+[ -n "$query" ] && grep -q 'NUMA Affinity' <<<"$topo" || { echo "check-review: could not read the GPU server; is the nvml-mock Pod running?" >&2; exit 2; }
+
+one() { # the single distinct value of a --query-gpu column, or "mixed"
+  local v; v="$(awk -F', ' -v c="$1" '{print $c}' <<<"$query" | sort -u)"
+  if [ "$(grep -c . <<<"$v")" = 1 ]; then echo "$v"; else echo "mixed"; fi
+}
+count="$(grep -c . <<<"$query")"
+power="$(one 4)"; [ "$power" = mixed ] || power="$(printf '%.0f' "$power")"
+
+# One line from the topology: "<numa nodes> <gpus per node> <link>"
+read -r numa per_node link < <(awk -F'\t' '
+  /NUMA Affinity/ { for (i = 1; i <= NF; i++) { if ($i == "NUMA Affinity") col = i; if ($i ~ /^GPU[0-9]+$/) gpus++ } next }
+  $1 ~ /^GPU[0-9]+$/ {
+    n = $col; gsub(/ /, "", n)
+    if (n == "" || n == "N/A") unknown = 1; else per[n]++
+    for (i = 2; i <= gpus + 1; i++) { c = $i; gsub(/ /, "", c); if (c == "X") continue; if (c ~ /^NV[0-9]+$/) nv++; else other++ }
+  }
+  END {
+    nodes = 0; even = 1; first = -1
+    for (k in per) { nodes++; if (first < 0) first = per[k]; else if (per[k] != first) even = 0 }
+    if (unknown || nodes == 0) { nodes = "unknown"; each = "unknown" } else each = even ? first : "uneven"
+    link = (nv > 0 && other == 0) ? "NVLink" : (nv == 0 ? "PCIe" : "mixed")
+    print nodes, each, link
+  }' <<<"$topo")
+
+server_gpu_model="$(one 2)"
+server_gpu_count="$count"
+server_memory_per_gpu_mib="$(one 3)"
+server_numa_nodes="$numa"
+server_gpus_per_numa_node="$per_node"
+server_gpu_to_gpu_link="$link"
+server_max_power_per_gpu_w="$power"
+if [ "$power" = mixed ]; then server_max_gpu_power_total_w="mixed"; else server_max_gpu_power_total_w="$((count * power))"; fi
+
+fields="gpu_model gpu_count memory_per_gpu_mib numa_nodes gpus_per_numa_node gpu_to_gpu_link max_power_per_gpu_w max_gpu_power_total_w"
+ok=0; total=0
+if [ "$show" = "--show" ]; then printf '%-24s %-24s %-24s %s\n' FIELD YOURS SERVER RESULT; else printf '%-24s %-24s %s\n' FIELD YOURS RESULT; fi
+for f in $fields; do
+  total=$((total + 1))
+  yours="$(jq -r --arg f "$f" 'if has($f) then .[$f] | tostring else "(missing)" end' "$file")"
+  [ -n "$yours" ] || yours='""'
+  var="server_$f"; server="${!var}"
+  if [ "$yours" = "$server" ]; then result="match"; ok=$((ok + 1)); else result="differs"; fi
+  if [ "$show" = "--show" ]; then printf '%-24s %-24s %-24s %s\n' "$f" "$yours" "$server" "$result"; else printf '%-24s %-24s %s\n' "$f" "$yours" "$result"; fi
+done
+echo
+echo "$ok of $total fields match"
+[ "$ok" = "$total" ]
