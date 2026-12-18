@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "id": "m5-dry-run",
+      "describe": "server/create-gpu-vm.sh prints a Spot g2-standard-4 create command in dry-run mode",
+      "run": "bash labs/gpu-platform/server/create-gpu-vm.sh --dry-run | grep -cE -- '--machine-type=g2-standard-4|--provisioning-model=SPOT|--maintenance-policy=TERMINATE|gcloud compute instances delete'",
+      "assert": {
+        "matches": "^4$"
+      },
+      "hint": "Part A. Compare server/create-gpu-vm.sh with ../m5/solutions/create-gpu-vm.sh."
+    },
+    {
+      "id": "m5-toolkit-devices",
+      "describe": "The toolkit on the server offers the GPUs as CDI devices",
+      "run": "docker exec gpu-lab-worker nvidia-ctk cdi list 2>/dev/null | grep -c '^nvidia.com/gpu=all$'",
+      "assert": {
+        "matches": "^1$"
+      },
+      "needs": "live",
+      "hint": "Part B. The simulated GPUs must be installed (../m5/server-values.yaml) and the nvml-mock Pod running."
+    },
+    {
+      "id": "m5-run-script",
+      "describe": "server/run-gpu-check.sh asks for one GPU by device name",
+      "run": "grep -c -- '--device nvidia.com/gpu=0' labs/gpu-platform/server/run-gpu-check.sh",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Part D. Compare server/run-gpu-check.sh with ../m5/solutions/run-gpu-check.sh."
+    },
+    {
+      "id": "m5-validation",
+      "describe": "server/validation.txt records a container that saw one NVIDIA T4",
+      "run": "grep -cE '^0, NVIDIA T4, .* 16384 MiB$' labs/gpu-platform/server/validation.txt",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Part D. Run the script on the server again: docker exec -i gpu-lab-worker bash < server/run-gpu-check.sh | tee server/validation.txt"
+    }
+  ]
+}
