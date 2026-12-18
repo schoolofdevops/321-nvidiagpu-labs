@@ -1,0 +1,9 @@
+{
+  "_note": "SAMPLE DATA, made up for this lab. One week (168 hours) of GPU allocation for three teams. 'allocated_gpu_hours' is GPUs held x hours held. 'average_utilisation' is the share of that time the GPUs did work.",
+  "hours_in_period": 168,
+  "teams": [
+    { "team": "research",   "pool": "t4",   "gpus": 2, "allocated_gpu_hours": 336, "average_utilisation": 0.08 },
+    { "team": "assist",     "pool": "t4",   "gpus": 2, "allocated_gpu_hours": 336, "average_utilisation": 0.55 },
+    { "team": "docs-batch", "pool": "a100", "gpus": 4, "allocated_gpu_hours": 672, "average_utilisation": 0.30 }
+  ]
+}

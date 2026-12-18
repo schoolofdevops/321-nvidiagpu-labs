@@ -1,0 +1,42 @@
+{
+  "checks": [
+    {
+      "id": "m11-three-quotas",
+      "describe": "research, assist and docs-batch each have a GPU quota of 4, 2 and 4",
+      "run": "kubectl --context kind-gpu-lab get resourcequota -A -o jsonpath='{range .items[*]}{.metadata.namespace}={.spec.hard.requests\\.nvidia\\.com/gpu}{\" \"}{end}'",
+      "assert": {
+        "matches": "^assist=2 docs-batch=4 research=4 $"
+      },
+      "needs": "live",
+      "hint": "Part A. Apply quotas/team-quotas.yaml; compare it with ../m11/solutions/team-quotas.yaml."
+    },
+    {
+      "id": "m11-research-within-quota",
+      "describe": "The research namespace uses 3 of its 4 GPUs and the over-quota Pod does not exist",
+      "run": "kubectl --context kind-gpu-lab -n research get resourcequota gpu-quota -o jsonpath='{.status.used.requests\\.nvidia\\.com/gpu}'; kubectl --context kind-gpu-lab -n research get pod extra-notebook --ignore-not-found -o name | wc -l | tr -d ' '",
+      "assert": {
+        "matches": "^30$"
+      },
+      "needs": "live",
+      "hint": "Part B. Three notebooks should run in the research namespace, and extra-notebook must have been refused."
+    },
+    {
+      "id": "m11-report",
+      "describe": "quotas/cost-report.md has a row for each team and a total",
+      "run": "grep -cE '^\\| (research|assist|docs-batch|\\*\\*Total\\*\\*) \\|' labs/gpu-platform/quotas/cost-report.md",
+      "assert": {
+        "matches": "^4$"
+      },
+      "hint": "Part C. Run ../m11/gpu-cost report --prices quotas/prices.json --out quotas/cost-report.md"
+    },
+    {
+      "id": "m11-spot-price",
+      "describe": "The report uses the cheaper A100 price",
+      "run": "grep -c 'a100 1.20' labs/gpu-platform/quotas/cost-report.md",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Part C. Set \"a100\": 1.20 in quotas/prices.json and write the report again."
+    }
+  ]
+}

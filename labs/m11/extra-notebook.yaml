@@ -1,0 +1,21 @@
+# A notebook that asks for two GPUs. Used in the lab to go over a team's quota.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: extra-notebook
+spec:
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 2
+  nodeSelector:
+    nvidia.com/gpu.family: turing
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: notebook
+      image: ubuntu:24.04
+      command: ["sleep", "infinity"]
+      resources:
+        limits:
+          nvidia.com/gpu: 2
