@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: research-train
+spec:
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 2
+  nodeSelector:
+    gpu-pool: training
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: app
+      image: ubuntu:24.04
+      command: ["sleep", "3600"]
+      resources:
+        limits:
+          nvidia.com/gpu: 4

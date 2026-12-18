@@ -1,0 +1,44 @@
+{
+  "checks": [
+    {
+      "id": "m7-pools-labelled",
+      "describe": "The two GPU nodes are labelled as the inference and training pools",
+      "run": "kubectl --context kind-gpu-lab get nodes -L gpu-pool --no-headers | awk '{print $1\"=\"$6}' | grep -cE '^gpu-lab-worker2=inference$|^gpu-lab-worker3=training$'",
+      "assert": {
+        "matches": "^2$"
+      },
+      "needs": "live",
+      "hint": "Part C. Label gpu-lab-worker2 with gpu-pool=inference and gpu-lab-worker3 with gpu-pool=training."
+    },
+    {
+      "id": "m7-gpu-nodes-tainted",
+      "describe": "Both GPU nodes carry the nvidia.com/gpu NoSchedule taint",
+      "run": "kubectl --context kind-gpu-lab get nodes -o jsonpath='{range .items[*]}{.metadata.name}{\" \"}{.spec.taints[*].key}{\":\"}{.spec.taints[*].effect}{\"\\n\"}{end}' | grep -cE '^gpu-lab-worker[23] nvidia.com/gpu:NoSchedule$'",
+      "assert": {
+        "matches": "^2$"
+      },
+      "needs": "live",
+      "hint": "Part D. Taint gpu-lab-worker2 and gpu-lab-worker3 with nvidia.com/gpu=present:NoSchedule."
+    },
+    {
+      "id": "m7-assist-on-inference",
+      "describe": "assist-api runs on the inference pool",
+      "run": "kubectl --context kind-gpu-lab get pod assist-api -o jsonpath='{.status.phase} {.spec.nodeName}'",
+      "assert": {
+        "matches": "^Running gpu-lab-worker2$"
+      },
+      "needs": "live",
+      "hint": "Part E. scheduling/assist-api.yaml needs nodeSelector gpu-pool: inference and the toleration. Compare with ../m7/solutions/assist-api.yaml."
+    },
+    {
+      "id": "m7-web-off-gpu-nodes",
+      "describe": "No web Pod runs on a GPU node",
+      "run": "kubectl --context kind-gpu-lab get pods -l app=web --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u",
+      "assert": {
+        "matches": "^gpu-lab-worker$"
+      },
+      "needs": "live",
+      "hint": "Part D. After tainting, run kubectl rollout restart deployment/web and wait for the rollout."
+    }
+  ]
+}

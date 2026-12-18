@@ -1,0 +1,14 @@
+{
+  "checks": [
+    {
+      "id": "m7-train-on-training",
+      "describe": "research-train runs on the training pool with four GPUs",
+      "run": "kubectl --context kind-gpu-lab get pod research-train -o jsonpath='{.status.phase} {.spec.nodeName} {.spec.containers[0].resources.limits.nvidia\\.com/gpu}'",
+      "assert": {
+        "matches": "^Running gpu-lab-worker3 4$"
+      },
+      "needs": "live",
+      "hint": "Optional section. Set nvidia.com/gpu: 4 in scheduling/research-train.yaml, delete the Pod and apply the file again."
+    }
+  ]
+}
