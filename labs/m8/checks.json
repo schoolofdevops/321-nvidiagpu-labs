@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "id": "m8-policy-ready",
+      "describe": "The GPU Operator's ClusterPolicy is ready",
+      "run": "kubectl --context kind-gpu-lab get clusterpolicy -o jsonpath='{.items[0].status.state}'",
+      "assert": {
+        "matches": "^ready$"
+      },
+      "needs": "live",
+      "hint": "Part B and C. Wait for every Pod in the gpu-operator namespace, then run kubectl get clusterpolicy."
+    },
+    {
+      "id": "m8-gpus-advertised",
+      "describe": "The operator's device plugin advertises 2 and 4 GPUs",
+      "run": "kubectl --context kind-gpu-lab get nodes -o jsonpath='{range .items[*]}{.status.allocatable.nvidia\\.com/gpu}{\" \"}{end}' | tr -s ' ' | sed 's/^ //; s/ $//'",
+      "assert": {
+        "matches": "^2 4$"
+      },
+      "needs": "live",
+      "hint": "Part C. Check kubectl -n gpu-operator get pods; the nvidia-device-plugin-daemonset Pods must be Running on both GPU nodes."
+    },
+    {
+      "id": "m8-gfd-labels",
+      "describe": "GPU Feature Discovery labelled both GPU nodes with a product",
+      "run": "kubectl --context kind-gpu-lab get nodes -l nvidia.com/gpu.product --no-headers | wc -l | tr -d ' '",
+      "assert": {
+        "matches": "^2$"
+      },
+      "needs": "live",
+      "hint": "Part D. The gpu-feature-discovery Pods must be Running on both GPU nodes."
+    },
+    {
+      "id": "m8-gpu-check-fixed",
+      "describe": "operator/gpu-check.yaml requests nvidia.com/gpu, not nvidia.com/gpus",
+      "run": "grep -c 'nvidia.com/gpu: 1' labs/gpu-platform/operator/gpu-check.yaml",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Part E. Change nvidia.com/gpus: 1 to nvidia.com/gpu: 1."
+    },
+    {
+      "id": "m8-gpu-check-running",
+      "describe": "gpu-check runs on the T4 node",
+      "run": "kubectl --context kind-gpu-lab get pod gpu-check -o jsonpath='{.status.phase} {.spec.nodeName}'",
+      "assert": {
+        "matches": "^Running gpu-lab-worker2$"
+      },
+      "needs": "live",
+      "hint": "Part E. Delete the Pending Pod and apply the corrected file."
+    }
+  ]
+}

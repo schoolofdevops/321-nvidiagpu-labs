@@ -1,0 +1,50 @@
+# Values for the NVIDIA GPU Operator chart, for a cluster whose GPUs are simulated by nvml-mock.
+# They follow the nvml-mock GPU Operator guide (https://nvidia.github.io/k8s-test-infra/guides/gpu-operator/).
+# On real GPU nodes you would leave the driver and the toolkit enabled: the operator installs both.
+driver:
+  enabled: false          # the simulator provides the driver
+toolkit:
+  enabled: false          # the simulator has already set up the container toolkit
+dcgm:
+  enabled: false
+mig:
+  strategy: none
+migManager:
+  enabled: false
+nodeStatusExporter:
+  enabled: false
+
+cdi:
+  enabled: true
+  default: true
+
+devicePlugin:
+  enabled: true
+  config:
+    name: ""
+
+gfd:
+  enabled: true
+  env:
+    - name: GFD_MACHINE_TYPE_FILE
+      value: "/etc/nvml-mock/machine-type"
+
+dcgmExporter:
+  enabled: true
+  env:
+    - name: DCGM_EXPORTER_COLLECT_INTERVAL
+      value: "5000"
+
+validator:
+  driver:
+    env:
+      - name: DISABLE_DEV_CHAR_SYMLINK_CREATION
+        value: "true"
+  toolkit:
+    env:
+      - name: NVIDIA_VISIBLE_DEVICES
+        value: "all"
+  cuda:
+    env:
+      - name: WITH_WORKLOAD
+        value: "false"
