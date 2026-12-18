@@ -1,0 +1,43 @@
+{
+  "checks": [
+    {
+      "id": "m10-prometheus-running",
+      "describe": "Prometheus runs in the monitoring namespace",
+      "run": "kubectl --context kind-gpu-lab -n monitoring get deployment prometheus -o jsonpath='{.status.readyReplicas}'",
+      "assert": {
+        "matches": "^1$"
+      },
+      "needs": "live",
+      "hint": "Part B. Apply ../m10/prometheus.yaml and wait for the rollout."
+    },
+    {
+      "id": "m10-all-gpus-collected",
+      "describe": "Prometheus has a utilisation series for all six GPUs",
+      "run": "labs/m10/promql 'count(DCGM_FI_DEV_GPU_UTIL_RATIO)' | tail -1 | awk '{print $NF}'",
+      "assert": {
+        "matches": "^6$"
+      },
+      "needs": "live",
+      "hint": "Part D. Both dcgm-exporter Pods must be Running; give Prometheus a few seconds after it starts."
+    },
+    {
+      "id": "m10-rule-file",
+      "describe": "observability/gpu-rules.yaml defines the GPUAllocatedButIdle alert",
+      "run": "grep -c 'alert: GPUAllocatedButIdle' labs/gpu-platform/observability/gpu-rules.yaml",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Part E. Create observability/gpu-rules.yaml as shown on the page."
+    },
+    {
+      "id": "m10-rule-loaded",
+      "describe": "Prometheus has loaded the alert rule",
+      "run": "kubectl --context kind-gpu-lab get --raw '/api/v1/namespaces/monitoring/services/prometheus:9090/proxy/api/v1/rules' | jq -r '.data.groups[].rules[].name'",
+      "assert": {
+        "contains": "GPUAllocatedButIdle"
+      },
+      "needs": "live",
+      "hint": "Part E. Apply the rule file, then restart Prometheus with kubectl -n monitoring rollout restart deployment/prometheus."
+    }
+  ]
+}

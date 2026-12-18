@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# promql: ask the lab's Prometheus a question and print the answer as a table.
+#
+#   promql '<PromQL expression>'   one row per result: node, GPU number, Pod, value
+#   promql --alerts                the alerts Prometheus knows, with their state
+#
+# It reaches Prometheus through the Kubernetes API server (kubectl get --raw),
+# so no port-forward is needed. It only reads.
+set -uo pipefail
+base="/api/v1/namespaces/monitoring/services/prometheus:9090/proxy/api/v1"
+[ $# -ge 1 ] || { echo "usage: promql '<expression>' | promql --alerts" >&2; exit 2; }
+fetch() {
+  local out err
+  err="$(mktemp)"
+  if out="$(kubectl get --raw "$1" 2>"$err")"; then rm -f "$err"; printf '%s' "$out"; return 0; fi
+  if grep -q '"status":"error"' "$err"; then
+    echo "promql: query rejected: $(sed 's/.*"error":"\([^"]*\)".*/\1/' "$err" | head -1)" >&2
+  else
+    echo "promql: could not reach Prometheus; is it running in the monitoring namespace?" >&2
+  fi
+  rm -f "$err"; exit 1
+}
+
+if [ "$1" = "--alerts" ]; then
+  json="$(fetch "$base/alerts")" || exit 1
+  printf '%-22s %-9s %-18s %-4s %s\n' ALERT STATE NODE GPU POD
+  jq -r '.data.alerts[] | [.labels.alertname, .state, (.labels.hostname // "-"), (.labels.gpu // "-"), (.labels.pod // "-")] | @tsv' <<<"$json" |
+    while IFS=$'\t' read -r a s n g p; do printf '%-22s %-9s %-18s %-4s %s\n' "$a" "$s" "$n" "$g" "$p"; done
+  exit 0
+fi
+
+query="$(jq -rn --arg q "$1" '$q | @uri')"
+json="$(fetch "$base/query?query=$query")" || exit 1
+if [ "$(jq -r '.status' <<<"$json")" != "success" ]; then
+  echo "promql: $(jq -r '.error // "query failed"' <<<"$json")" >&2
+  exit 1
+fi
+printf '%-18s %-4s %-38s %s\n' NODE GPU POD VALUE
+jq -r '.data.result[] | [(.metric.hostname // "-"), (.metric.gpu // "-"), (.metric.pod // "-"), .value[1]] | @tsv' <<<"$json" |
+  sort | while IFS=$'\t' read -r n g p v; do printf '%-18s %-4s %-38s %s\n' "$n" "$g" "$p" "$v"; done

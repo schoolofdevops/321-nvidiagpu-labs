@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# gpu-load: set how busy a simulated T4 reports itself to be.
+#
+#   gpu-load <gpu> <percent>   gpu is 0 or 1, percent is 0 to 100
+#   gpu-load reset             return both T4s to the simulator's defaults
+#
+# There is no real workload in the lab, so this stands in for one. It runs the
+# simulator's control tool in the T4 pool's simulator Pod and changes only the
+# utilisation that GPU reports.
+set -uo pipefail
+ctl() { kubectl -n mokka exec daemonset/nvml-mock-t4 -- nvml-mock-ctl "$@" >/dev/null 2>&1 || { echo "gpu-load: could not reach the T4 simulator Pod" >&2; exit 1; }; }
+if [ "${1:-}" = "reset" ]; then ctl reset; echo "Both T4 GPUs report the simulator's defaults again."; exit 0; fi
+gpu="${1:-}"; pct="${2:-}"
+case "$gpu" in 0|1) ;; *) echo "usage: gpu-load <0|1> <0-100> | gpu-load reset" >&2; exit 2 ;; esac
+if ! [[ "$pct" =~ ^[0-9]+$ ]] || [ "$pct" -gt 100 ]; then echo "usage: gpu-load <0|1> <0-100> | gpu-load reset" >&2; exit 2; fi
+ctl util --gpu "$gpu" "$pct"
+echo "T4 GPU $gpu now reports ${pct}% utilisation."

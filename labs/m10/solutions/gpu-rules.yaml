@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gpu-rules
+  namespace: monitoring
+data:
+  gpu-rules.yaml: |
+    groups:
+      - name: gpu
+        rules:
+          - alert: GPUAllocatedButIdle
+            expr: max by (hostname, gpu) (DCGM_FI_DEV_GPU_UTIL_RATIO{pod!=""}) < 0.05
+            for: 30s
+            labels:
+              severity: warning
+            annotations:
+              summary: "GPU {{ $labels.gpu }} on {{ $labels.hostname }} is allocated and is doing no work"
