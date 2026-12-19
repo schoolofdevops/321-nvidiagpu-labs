@@ -1,0 +1,5 @@
+vllm/vllm-openai:latest 36.4GB
+nvcr.io/nvidia/tritonserver:26.11-py3 26.8GB
+nvidia/cuda:13.0.0-base-ubuntu24.04 562MB
+nvidia/cuda:12.4.1-base-ubuntu22.04 348MB
+ubuntu:latest 163MB

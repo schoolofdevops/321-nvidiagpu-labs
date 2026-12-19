@@ -1,0 +1,2 @@
+index, utilization.gpu [%], memory.used [MiB], memory.total [MiB], temperature.gpu, power.draw [W], power.limit [W]
+0, 0 %, 21276 MiB, 23034 MiB, 52, 28.95 W, 72.00 W

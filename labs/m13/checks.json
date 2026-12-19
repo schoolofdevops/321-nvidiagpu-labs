@@ -1,0 +1,60 @@
+{
+  "checks": [
+    {
+      "id": "m13-capacity-fields",
+      "describe": "serving/capacity.md has all eight fields filled in",
+      "run": "grep -cE '^- (Service|GPU|Memory in use|Concurrency tested|Throughput at the highest concurrency|Median latency at the highest concurrency|Statement|Limits of this evidence): .+' labs/gpu-platform/serving/capacity.md",
+      "assert": { "matches": "^8$" },
+      "hint": "Part C. Each of the eight lines in serving/capacity.md needs text after the colon. Compare with ../m13/solutions/capacity.md."
+    },
+    {
+      "id": "m13-capacity-numbers",
+      "describe": "The throughput and latency lines contain a number",
+      "run": "grep -cE '^- (Throughput at the highest concurrency|Median latency at the highest concurrency): .*[0-9]' labs/gpu-platform/serving/capacity.md",
+      "assert": { "matches": "^2$" },
+      "hint": "Part C. Copy the numbers from the table the awk command printed."
+    },
+    {
+      "id": "m13-estimate-files",
+      "describe": "The two estimate request files exist",
+      "run": "ls labs/gpu-platform/serving/phi3-peak.json labs/gpu-platform/serving/phi3-single.json",
+      "assert": { "exit": 0 },
+      "hint": "Part B. Create serving/phi3-peak.json, then serving/phi3-single.json with jq."
+    },
+    {
+      "id": "m13-runbook-entry",
+      "describe": "runbook/model-server.md has a signal, a cause, an action and a prevention",
+      "run": "grep -cE '^- (Signal|Cause|Action|Prevention): .+' labs/gpu-platform/runbook/model-server.md",
+      "assert": { "matches": "^4$" },
+      "hint": "Part D. Each of the four lines in runbook/model-server.md needs text after the colon. Compare with ../m13/solutions/model-server.md."
+    },
+    {
+      "id": "m13-runbook-memory",
+      "describe": "The cause names memory",
+      "run": "grep -ciE '^- Cause: .*memory' labs/gpu-platform/runbook/model-server.md",
+      "assert": { "matches": "^1$" },
+      "hint": "Part D. Read the error line in the supplied log again: the cause is about GPU memory."
+    },
+    {
+      "id": "m13-architecture-fields",
+      "describe": "serving/architecture.md has six fields filled in for each of the three teams",
+      "run": "grep -cE '^- (Node pool|Sharing mode|Quota|Serving software|Reason|Evidence): .+' labs/gpu-platform/serving/architecture.md",
+      "assert": { "matches": "^18$" },
+      "hint": "Part E. Every team section needs text after each of its six colons. Compare with ../m13/solutions/architecture.md."
+    },
+    {
+      "id": "m13-architecture-teams",
+      "describe": "The proposal has a section for each team",
+      "run": "grep -cE '^## (assist|docs-batch|research)$' labs/gpu-platform/serving/architecture.md",
+      "assert": { "matches": "^3$" },
+      "hint": "Part E. Start from ../m13/architecture-template.md and keep its three headings."
+    },
+    {
+      "id": "m13-architecture-evidence",
+      "describe": "Each team's Evidence line points to a file in gpu-platform",
+      "run": "grep -cE '^- Evidence: .*(sizing|hardware|software|server|runbook|scheduling|operator|sharing|observability|quotas|serving)/[A-Za-z0-9_.-]+' labs/gpu-platform/serving/architecture.md",
+      "assert": { "matches": "^3$" },
+      "hint": "Part E. Name at least one file as folder/file, for example sizing/fit-report.md."
+    }
+  ]
+}
