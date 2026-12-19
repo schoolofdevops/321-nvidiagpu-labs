@@ -1,0 +1,44 @@
+{
+  "checks": [
+    {
+      "id": "m10-grafana-running",
+      "describe": "Grafana runs in the monitoring namespace",
+      "run": "kubectl --context kind-gpu-lab -n monitoring get deployment grafana -o jsonpath='{.status.readyReplicas}'",
+      "assert": {
+        "matches": "^1$"
+      },
+      "needs": "live",
+      "hint": "Optional section. Create the grafana-dashboards ConfigMap, apply ../m10/grafana.yaml and wait for the rollout; the image is large and can take several minutes."
+    },
+    {
+      "id": "m10-grafana-datasource-healthy",
+      "describe": "Grafana's Prometheus data source can query Prometheus",
+      "run": "kubectl --context kind-gpu-lab get --raw /api/v1/namespaces/monitoring/services/grafana:3000/proxy/api/datasources/uid/prometheus/health | jq -r .status",
+      "assert": {
+        "matches": "^OK$"
+      },
+      "needs": "live",
+      "hint": "Optional section. The data source points at http://prometheus.monitoring.svc:9090; check that Prometheus from Part B is running."
+    },
+    {
+      "id": "m10-grafana-dashboard-loaded",
+      "describe": "Grafana has loaded NVIDIA's DCGM exporter dashboard",
+      "run": "kubectl --context kind-gpu-lab get --raw /api/v1/namespaces/monitoring/services/grafana:3000/proxy/api/search | jq -r '.[].title'",
+      "assert": {
+        "contains": "NVIDIA DCGM Exporter Dashboard"
+      },
+      "needs": "live",
+      "hint": "Optional section. Create the grafana-dashboards ConfigMap from ../m10/dcgm-exporter-dashboard.json before you apply grafana.yaml, then restart the Grafana Deployment."
+    },
+    {
+      "id": "m10-grafana-sees-all-gpus",
+      "describe": "Through Grafana's data source, Prometheus returns utilisation for all six GPUs",
+      "run": "kubectl --context kind-gpu-lab get --raw '/api/v1/namespaces/monitoring/services/grafana:3000/proxy/api/datasources/proxy/uid/prometheus/api/v1/query?query=count(DCGM_FI_DEV_GPU_UTIL_RATIO)' | jq -r '.data.result[0].value[1]'",
+      "assert": {
+        "matches": "^6$"
+      },
+      "needs": "live",
+      "hint": "Optional section. Both dcgm-exporter Pods must be Running and Prometheus must have scraped them."
+    }
+  ]
+}
