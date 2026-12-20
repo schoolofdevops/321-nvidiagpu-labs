@@ -1,0 +1,13 @@
+{
+  "checks": [
+    {
+      "id": "m12-stack-notes",
+      "describe": "serving/inference-stack.md has a row for TensorRT, Triton, Dynamo and NIM",
+      "run": "grep -cE '^\\| (TensorRT|Triton|Dynamo|NIM) \\|' labs/gpu-platform/serving/inference-stack.md",
+      "assert": {
+        "matches": "^4$"
+      },
+      "hint": "Section 'Your turn'. Create serving/inference-stack.md in labs/gpu-platform with one table row for each of the four products."
+    }
+  ]
+}

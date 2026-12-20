@@ -1,0 +1,13 @@
+{
+  "checks": [
+    {
+      "id": "m1-labs-folder",
+      "describe": "You are in the root of the labs repository and it has the gpu-platform folder",
+      "run": "test -f labs/gpu-platform/README.md && echo present",
+      "assert": {
+        "matches": "^present$"
+      },
+      "hint": "Clone the labs repository as the Environment page shows, and run the checks from its root folder."
+    }
+  ]
+}
