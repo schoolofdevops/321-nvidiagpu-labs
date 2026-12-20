@@ -38,6 +38,55 @@
       },
       "needs": "live",
       "hint": "Part E. Apply the rule file, then restart Prometheus with kubectl -n monitoring rollout restart deployment/prometheus."
+    },
+    {
+      "id": "m10-dashboard-file",
+      "describe": "observability/gpu-dashboard.json has four panels and no query left to fill in",
+      "run": "jq -r '[(.panels|length), ([.panels[].targets[].expr | select(startswith(\"FILL_IN\"))] | length)] | @tsv' labs/gpu-platform/observability/gpu-dashboard.json | tr '\\t' ' '",
+      "assert": {
+        "matches": "^4 0$"
+      },
+      "hint": "Part F. Copy ../m10/gpu-dashboard.json to observability/gpu-dashboard.json and replace FILL_IN_ALLOCATED and FILL_IN_PODS; compare with ../m10/solutions/gpu-dashboard.json."
+    },
+    {
+      "id": "m10-grafana-running",
+      "describe": "Grafana runs in the monitoring namespace",
+      "run": "kubectl --context kind-gpu-lab -n monitoring get deployment grafana -o jsonpath='{.status.readyReplicas}'",
+      "assert": {
+        "matches": "^1$"
+      },
+      "needs": "live",
+      "hint": "Part F. Create the grafana-dashboards ConfigMap from observability/gpu-dashboard.json, apply ../m10/grafana.yaml and wait for the rollout; the image is large and can take several minutes."
+    },
+    {
+      "id": "m10-grafana-datasource-healthy",
+      "describe": "Grafana's Prometheus data source can query Prometheus",
+      "run": "kubectl --context kind-gpu-lab get --raw /api/v1/namespaces/monitoring/services/grafana:3000/proxy/api/datasources/uid/prometheus/health | jq -r .status",
+      "assert": {
+        "matches": "^OK$"
+      },
+      "needs": "live",
+      "hint": "Part F. The data source points at http://prometheus.monitoring.svc:9090; check that Prometheus from Part B is running."
+    },
+    {
+      "id": "m10-dashboard-loaded",
+      "describe": "Grafana has loaded the GPU platform dashboard",
+      "run": "kubectl --context kind-gpu-lab get --raw /api/v1/namespaces/monitoring/services/grafana:3000/proxy/api/search | jq -r '.[].uid'",
+      "assert": {
+        "contains": "gpu-platform"
+      },
+      "needs": "live",
+      "hint": "Part F. Create the grafana-dashboards ConfigMap from observability/gpu-dashboard.json, then apply ../m10/grafana.yaml."
+    },
+    {
+      "id": "m10-dashboard-queries",
+      "describe": "Every query of the GPU platform dashboard is written and accepted by Prometheus",
+      "run": "labs/m10/panel-check gpu-platform >/dev/null 2>&1; echo $?",
+      "assert": {
+        "matches": "^0$"
+      },
+      "needs": "live",
+      "hint": "Part F. Run ../m10/panel-check gpu-platform and read the rows marked 'not written yet' or 'rejected'."
     }
   ]
 }

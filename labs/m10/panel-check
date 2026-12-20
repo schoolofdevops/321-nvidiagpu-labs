@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# panel-check: ask Grafana for a dashboard and run every query on it.
+#
+#   panel-check <dashboard uid>    one row per query: panel title, number of series, the query
+#
+# A dashboard draws only what its queries find. This shows, for each chart, whether its query
+# finds anything, before you open a browser. It reads the dashboard from Grafana and sends each
+# query through Grafana's own Prometheus data source, so it tests the path the charts use.
+# A dashboard variable such as $instance is replaced with .* (every value).
+# It reaches Grafana through the Kubernetes API server (kubectl get --raw). It only reads.
+# Exit 1 when a query is still a FILL_IN placeholder or Prometheus rejects it.
+set -uo pipefail
+[ $# -eq 1 ] || { echo "usage: panel-check <dashboard uid>" >&2; exit 2; }
+grafana="/api/v1/namespaces/monitoring/services/grafana:3000/proxy/api"
+
+if ! dash="$(kubectl get --raw "$grafana/dashboards/uid/$1" 2>/dev/null)"; then
+  echo "panel-check: no dashboard with uid $1 in Grafana; is Grafana running in the monitoring namespace, and is the dashboard loaded?" >&2
+  exit 1
+fi
+
+status=0
+printf '%-28s %-7s %s\n' PANEL SERIES QUERY
+while IFS=$'\t' read -r title expr; do
+  [ -n "$expr" ] || continue
+  if [[ "$expr" == FILL_IN* ]]; then
+    printf '%-28s %-7s %s\n' "$title" "-" "$expr  <- not written yet"
+    status=1
+    continue
+  fi
+  sent="$(sed -E 's/\$\{?[A-Za-z_][A-Za-z0-9_]*\}?/.*/g' <<<"$expr")"
+  query="$(jq -rn --arg q "$sent" '$q | @uri')"
+  if ! json="$(kubectl get --raw "$grafana/datasources/proxy/uid/prometheus/api/v1/query?query=$query" 2>/dev/null)"; then
+    printf '%-28s %-7s %s\n' "$title" "-" "$expr  <- Prometheus rejected this query"
+    status=1
+    continue
+  fi
+  n="$(jq -r '.data.result | length' <<<"$json")"
+  if [ "$n" = "0" ]; then expr="$expr  <- no data"; fi
+  printf '%-28s %-7s %s\n' "$title" "$n" "$expr"
+done < <(jq -r '.dashboard.panels[] | .title as $t | (.targets // [])[] | [$t, (.expr // "")] | @tsv' <<<"$dash")
+exit $status

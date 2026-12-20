@@ -37,6 +37,15 @@
         "matches": "^1$"
       },
       "hint": "Part C. Set \"a100\": 1.20 in quotas/prices.json and write the report again."
+    },
+    {
+      "id": "m11-recommendation",
+      "describe": "quotas/recommendation.md has a line for each team",
+      "run": "grep -cE '^\\| (research|assist|docs-batch) \\|' labs/gpu-platform/quotas/recommendation.md",
+      "assert": {
+        "matches": "^3$"
+      },
+      "hint": "Part C. Create quotas/recommendation.md with one table row for each of research, assist and docs-batch."
     }
   ]
 }
