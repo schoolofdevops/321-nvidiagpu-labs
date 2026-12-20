@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# check: run the checks of one lab and say which passed.
+#
+#   labs/tools/check m7              the checks of the core lab of Module 7
+#   labs/tools/check m7 --optional   the checks of its optional sections, where the lab has them
+#
+# Run it from anywhere inside your clone. Each check is a command from labs/<module>/checks.json;
+# it only reads (your files, and the cluster where the check needs one). A failed check prints
+# what it saw and where in the lab to look. Needs bash and jq.
+# Exit 0 when every check passed, 1 when one failed, 2 for a wrong call.
+set -uo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+usage() { echo "usage: labs/tools/check <module, for example m7> [--optional]" >&2; exit 2; }
+[ $# -ge 1 ] && [ $# -le 2 ] || usage
+mod="$1"; name="checks.json"
+if [ $# -eq 2 ]; then [ "$2" = "--optional" ] || usage; name="optional.checks.json"; fi
+file="$root/labs/$mod/$name"
+if [ ! -f "$file" ]; then
+  if [ ! -d "$root/labs/$mod" ] || [ "$name" = "checks.json" ]; then echo "check: no checks for $mod (looked for labs/$mod/$name)" >&2
+  else echo "check: $mod has no optional checks" >&2; fi
+  exit 2
+fi
+command -v jq >/dev/null || { echo "check: jq is not installed; see the Environment page" >&2; exit 2; }
+
+cd "$root" || exit 2
+total="$(jq '.checks | length' "$file")"; passed=0
+for i in $(seq 0 $((total - 1))); do
+  id="$(jq -r ".checks[$i].id" "$file")"
+  describe="$(jq -r ".checks[$i].describe // .checks[$i].id" "$file")"
+  run="$(jq -r ".checks[$i].run" "$file")"
+  hint="$(jq -r ".checks[$i].hint // empty" "$file")"
+  kind="$(jq -r ".checks[$i].assert | keys[0]" "$file")"
+  want="$(jq -r ".checks[$i].assert[\"$kind\"]" "$file")"
+  out="$(bash -c "{ $run ; } 2>&1" </dev/null)"; code=$?
+  pass=1
+  case "$kind" in
+    exit)     [ "$code" = "$want" ] && pass=0 ;;
+    contains) grep -qF -- "$want" <<<"$out" && pass=0 ;;
+    absent)   grep -qF -- "$want" <<<"$out" || pass=0 ;;
+    matches)  grep -qE -- "$want" <<<"$out" && pass=0 ;;
+    *)        out="check file error: unknown assertion '$kind'" ;;
+  esac
+  if [ $pass = 0 ]; then
+    passed=$((passed + 1)); echo "PASS  $id: $describe"
+  else
+    echo "FAIL  $id: $describe"
+    echo "      Observed: $(head -3 <<<"$out" | paste -sd'/' - | cut -c1-200)"
+    [ -n "$hint" ] && echo "      Where to look: $hint"
+  fi
+done
+echo
+echo "$passed of $total checks passed"
+[ "$passed" = "$total" ]

@@ -1,11 +1,9 @@
-# labs/tools/ — live domain tooling
+# labs/tools
 
-If this course ships a **live domain visualizer** (a locally-served, single-file tool that streams the
-learner's REAL environment state, with a per-module "lens" added over time), it lives here — one tool,
-served by whatever mechanism the domain provides, adding one lens per module.
+Helper files shared by more than one lab.
 
-This is a per-course, optional deliverable. The pattern: a self-contained page served locally that reads
-real state from the running lab environment and renders it in the same visual language as the course
-simulators (see `../../SIM-TOOLKIT.md`). The sim teaches the model; the live tool shows reality.
+- `check`: runs the checks of one lab and says which passed. From `labs/gpu-platform`, run `../tools/check m2`
+  (add `--optional` for a lab's optional sections). It needs `bash` and `jq`, and it only reads.
+- `test-check.sh`: the tests of `check`.
 
-Leave this directory empty (just this README) until the course defines its live tool.
+Other helper scripts live in the folder of the lab that uses them (`labs/m2/gpu-fit`, `labs/m10/promql` and so on).
